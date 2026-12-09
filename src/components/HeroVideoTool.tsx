@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom'
 import {
   parseDvidsInput,
   generateVideoHtml,
-  generateVideoPreviewHtml,
   type HlsSource,
 } from '../lib/heroVideo'
+import { heroVideoPreviewSvg, svgDataUrl } from '../lib/previewSvg'
 import { parseHeroVideoHtml, type HeroVideoImport } from '../lib/parseHeroVideo'
 import { SectionLabel } from './SectionLabel'
 import { MissingFields } from './MissingFields'
@@ -71,17 +71,11 @@ export function HeroVideoTool() {
   if (!hasCaption) missing.push('Enter the closed captions path.')
   if (!hasPoster) missing.push('Enter the poster image path.')
 
-  // Preview becomes available as soon as the DVIDS source parses successfully.
-  // Captions/poster are passed through even when empty so the user can preview
-  // as they go; the HTML output panel still requires all three.
-  const previewHtml = useMemo(() => {
-    if (!parsed) return ''
-    return generateVideoPreviewHtml({
-      m3u8Url: parsed.m3u8Url,
-      captionSrc,
-      posterUrl,
-    })
-  }, [parsed, captionSrc, posterUrl])
+  // A still mock-up of the player — rough idea of the output, never loads the video.
+  const previewSrc = useMemo(
+    () => svgDataUrl(heroVideoPreviewSvg({ videoId: parsed?.videoId ?? null, captionSrc, posterUrl })),
+    [parsed, captionSrc, posterUrl],
+  )
 
   const html = useMemo(() => {
     if (!isComplete || !parsed) return ''
@@ -320,43 +314,26 @@ export function HeroVideoTool() {
               ? <>Adds a Font Awesome 6 stylesheet from <span className="font-mono break-all">cdnjs.cloudflare.com</span>. Use on sites that don't already include Font Awesome.</>
               : <>Relies on Font Awesome already being loaded by the host page (default on AFPIMS / DNN). The player's icons need <span className="font-mono">fa-solid fa-*</span> classes from Font Awesome 6.</>}
           </p>
-
-          <p className="mt-3 text-[10px] text-gray-400 italic">
-            The preview always loads HLS.js and Font Awesome from public CDNs since this tool isn't running inside DNN. The toggles only affect the generated code.
-          </p>
         </div>
 
       </div>
 
-      {/* ── RIGHT: preview + HTML ── */}
-      <div className="w-full flex-1 min-w-0 flex flex-col xl:flex-row gap-4 items-start">
+      {/* ── RIGHT: preview, with the HTML output below it ── */}
+      <div className="w-full flex-1 min-w-0 flex flex-col gap-4">
 
-        {/* ── MIDDLE: Live preview ── */}
-        <div className="w-full xl:flex-1 min-w-0">
-          {parsed ? (
-            <div className="rounded-xl overflow-hidden border border-gray-200 bg-white shadow-sm">
-              <div className="bg-gray-100 px-3 py-1.5 border-b border-gray-200 flex items-center gap-3">
-                <span className="text-xs text-gray-500 font-medium">Live preview</span>
-                <span className="text-[10px] text-gray-400">16:9 — scaled to width</span>
-              </div>
-              <iframe
-                key={previewHtml}
-                srcDoc={previewHtml}
-                className="block w-full bg-black"
-                style={{ aspectRatio: '16 / 9', maxHeight: '70vh', border: 0 }}
-                sandbox="allow-scripts allow-same-origin"
-                title="Hero video live preview"
-              />
-            </div>
-          ) : (
-            <div className="rounded-xl border-2 border-dashed border-gray-200 bg-white flex items-center justify-center" style={{ height: '200px' }}>
-              <p className="text-xs text-gray-400">Paste a DVIDS embed to see a live preview.</p>
-            </div>
-          )}
-        </div>{/* ── END MIDDLE ── */}
+        {/* Preview */}
+        <div className="rounded-xl overflow-hidden border border-gray-200 bg-white shadow-sm">
+          <div className="bg-gray-100 px-3 py-1.5 border-b border-gray-200 flex items-center gap-3 flex-wrap">
+            <span className="text-xs text-gray-500 font-medium">Preview</span>
+            <span className="text-[10px] text-gray-400">
+              Mock-up at 16:9 — the video, poster, and captions load only on your page.
+            </span>
+          </div>
+          <img src={previewSrc} alt="Mock-up of the hero video player" className="block w-full" />
+        </div>
 
-        {/* ── RIGHT: HTML output ── */}
-        <div className="w-full xl:w-96 shrink-0">
+        {/* HTML output */}
+        <div>
           <div className={`bg-white rounded-xl shadow-sm border p-4 transition-opacity
             ${isComplete || started ? 'border-gray-100 opacity-100' : 'border-gray-100 opacity-50 pointer-events-none'}`}>
             <SectionLabel number={5} title="Your HTML code" done={false} />
@@ -398,7 +375,7 @@ export function HeroVideoTool() {
               />
             )}
           </div>
-        </div>{/* ── END RIGHT ── */}
+        </div>
 
       </div>
     </div>

@@ -27,7 +27,7 @@ React + TypeScript SPA. Two tools share one shell:
 Each tool owns its own `useState` (no global store). Pure helpers live in `src/lib/` and are unit-tested.
 
 ### Hero Image tool flow
-5 sections + live preview + HTML output:
+Inputs on the left; on the right a crop preview with the HTML output below it:
 1. **Image source** — PC file upload (with DNN server path field) or URL
 2. **Alt text** — required-field validation
 3. **Focal point** — click-to-set on a live image preview; yellow dashed overlay shows the hero crop region for the selected simulation width
@@ -35,14 +35,17 @@ Each tool owns its own `useState` (no global store). Pure helpers live in `src/l
 5. **HTML output** — displays and copies the generated snippet
 
 ### Hero Video tool flow
-4 input sections + live preview iframe + HTML output:
+Inputs on the left; on the right a mock-up preview with the HTML output below it:
 1. **DVIDS source** — accepts iframe embed code, dvidshub.net URL, or bare numeric ID; parsed by `parseDvidsInput()` into a `.m3u8` URL.
 2. **Closed captions** — DNN VTT path (required, phase 1).
 3. **Poster image** — DNN poster path (required, phase 1).
 4. **Options** — HLS.js source toggle: DNN bundled (default, `/desktopmodules/sharedlibrary/validatedplugins/hls.js/hls.min.js`) or public CDN (`cdn.jsdelivr.net`). Affects the *output* only.
 5. **HTML output** — full reference template with the three values substituted.
 
-The live preview is a sandboxed `<iframe srcDoc>` rendering the actual generated module at 16:9 aspect ratio (matches the reference's `height: 56.25vw`), capped at 70vh. The preview **always** uses the CDN HLS.js (since heroHelper itself is not running inside DNN); the generated output respects the user's HLS toggle.
+The preview is a **still SVG mock-up** of the player (`heroVideoPreviewSvg`): striped poster stand-in, the video id and poster path as text, a sample captions row when a captions path is set, and the control bar drawn to the template's sizes. It deliberately loads nothing — no DVIDS stream, HLS.js, or Font Awesome — it only gives a rough idea of the output.
+
+### Previews (both tools)
+[src/lib/previewSvg.ts](src/lib/previewSvg.ts) — pure SVG builders for the previews, shown via `<img src={svgDataUrl(...)}>` (preview only, never in output). `heroImagePlaceholderSvg(w, h)` stands in for the hero image, at the selected simulation width × hero height, until an image is chosen; the Mobile simulation is drawn 390px wide.
 
 ### Key constants / helpers (image)
 - `HEIGHT_PRESETS` — array of `{ key, label, clamp, calcH }`. `calcH(vw)` mirrors the CSS `clamp()` for use in JS crop math.
@@ -53,7 +56,6 @@ The live preview is a sandboxed `<iframe srcDoc>` rendering the actual generated
 - [src/lib/heroVideo.ts](src/lib/heroVideo.ts):
   - `parseDvidsInput(raw)` — returns `{ videoId, m3u8Url } | null`. Tries iframe `src=` first, then any dvidshub.net URL, then a bare numeric ID.
   - `generateVideoHtml({ m3u8Url, captionSrc, posterUrl, hlsSource })` — substitutes 4 tokens into the template (the three user values plus the HLS.js script src).
-  - `generateVideoPreviewHtml(opts)` — wrapper that forces `hlsSource: 'cdn'`.
   - `escapeForJsString` (private) — escapes `\`, `"`, CR/LF, and U+2028/U+2029 so user input cannot break out of `var x = "...";` lines.
 - [src/templates/heroVideo.html](src/templates/heroVideo.html) — verbatim copy of [reference.html](reference.html) with `__M3U8_URL__`, `__CAPTION_SRC__`, `__POSTER_URL__`, `__HLS_SCRIPT_SRC__` placeholders. Imported via Vite's `?raw` suffix.
 

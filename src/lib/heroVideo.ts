@@ -79,12 +79,3 @@ export function generateVideoHtml({ m3u8Url, captionSrc, posterUrl, hlsSource, i
   }
   return out
 }
-
-// In-browser preview always forces both CDN sources regardless of user toggles:
-//   - HLS.js: DNN's bundled copy resolves to 404 outside DNN.
-//   - Font Awesome: heroHelper itself doesn't bundle it, so the player's
-//     control icons would render empty without an injected stylesheet.
-// The user-visible *output* still honours both toggles independently.
-export function generateVideoPreviewHtml(opts: Omit<GenerateVideoHtmlInput, 'hlsSource' | 'includeFontAwesomeCdn'>): string {
-  return generateVideoHtml({ ...opts, hlsSource: 'cdn', includeFontAwesomeCdn: true })
-}

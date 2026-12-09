@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   generateVideoHtml,
-  generateVideoPreviewHtml,
   DNN_HLS_SCRIPT_SRC,
   CDN_HLS_SCRIPT_SRC,
   CDN_FONT_AWESOME_HREF,
@@ -87,30 +86,10 @@ describe('generateVideoHtml — Font Awesome opt-in', () => {
     expect(linkIdx).toBeGreaterThanOrEqual(0)
     expect(moduleIdx).toBeGreaterThan(linkIdx)
   })
-})
-
-describe('generateVideoPreviewHtml', () => {
-  it('always uses the CDN HLS.js path regardless of input', () => {
-    const html = generateVideoPreviewHtml(baseInput)
-    expect(html).toContain(CDN_HLS_SCRIPT_SRC)
-    expect(html).not.toContain(DNN_HLS_SCRIPT_SRC)
-  })
-
-  it('injects a Font Awesome stylesheet so the player icons render', () => {
-    const html = generateVideoPreviewHtml(baseInput)
-    expect(html).toContain(`<link rel="stylesheet" href="${CDN_FONT_AWESOME_HREF}">`)
-  })
 
   it('does not inject Font Awesome into the production output by default', () => {
     const html = generateVideoHtml({ ...baseInput, hlsSource: 'dnn', includeFontAwesomeCdn: false })
     expect(html).not.toContain(CDN_FONT_AWESOME_HREF)
     expect(html).not.toContain('font-awesome')
-  })
-
-  it('substitutes the same three user values', () => {
-    const html = generateVideoPreviewHtml(baseInput)
-    expect(html).toContain(`var src = "${baseInput.m3u8Url}";`)
-    expect(html).toContain(`var captionSrc = "${baseInput.captionSrc}";`)
-    expect(html).toContain(`var posterUrl = "${baseInput.posterUrl}";`)
   })
 })
