@@ -91,6 +91,11 @@ export function generateVideoHtml({ m3u8Url, captionSrc, posterUrl, hlsSource, i
 // of the window shows a striped "page content" placeholder instead of black.
 export const PREVIEW_PAGE_CONTENT_LABEL = 'Page content continues here'
 
+// The tool shows only the top of that window: the hero (56.25vw capped at 70vh of a
+// 16:9 window = 39.375% of the width) plus a short strip of page content below it.
+export const PREVIEW_STRIP_VW = 6
+export const PREVIEW_VISIBLE_HEIGHT_RATIO = (0.5625 * 0.7 * 100 + PREVIEW_STRIP_VW) / 100
+
 export function generateVideoPreviewHtml(opts: Omit<GenerateVideoHtmlInput, 'hlsSource' | 'includeFontAwesomeCdn'>): string {
   const module = generateVideoHtml({ ...opts, hlsSource: 'cdn', includeFontAwesomeCdn: true })
   return `<!DOCTYPE html>
@@ -98,9 +103,10 @@ export function generateVideoPreviewHtml(opts: Omit<GenerateVideoHtmlInput, 'hls
 <style>
 html,body{margin:0;min-height:100%}
 body{background:repeating-linear-gradient(45deg,#6b7280 0 24px,#737b88 24px 48px)}
-.hh-page-content{min-height:30vh;display:flex;align-items:center;justify-content:center;font:600 clamp(14px,2.2vw,32px) Arial,Helvetica,sans-serif;color:#f3f4f6}
+.hh-page-content{min-height:30vh;box-sizing:border-box;padding-top:${PREVIEW_STRIP_VW / 2}vw;text-align:center;font:600 clamp(12px,1.6vw,26px)/1 Arial,Helvetica,sans-serif;color:#f3f4f6}
+.hh-page-content span{display:inline-block;transform:translateY(-50%)}
 </style></head><body>
 ${module}
-<div class="hh-page-content">${PREVIEW_PAGE_CONTENT_LABEL}</div>
+<div class="hh-page-content"><span>${PREVIEW_PAGE_CONTENT_LABEL}</span></div>
 </body></html>`
 }

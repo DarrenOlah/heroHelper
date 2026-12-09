@@ -4,6 +4,7 @@ import {
   parseDvidsInput,
   generateVideoHtml,
   generateVideoPreviewHtml,
+  PREVIEW_VISIBLE_HEIGHT_RATIO,
   type HlsSource,
 } from '../lib/heroVideo'
 import { heroVideoPreviewSvg, svgDataUrl } from '../lib/previewSvg'
@@ -337,18 +338,22 @@ export function HeroVideoTool() {
           <div className="bg-gray-100 px-3 py-1.5 border-b border-gray-200 flex items-center gap-3 flex-wrap">
             <span className="text-xs text-gray-500 font-medium">{parsed ? 'Live preview' : 'Preview'}</span>
             <span className="text-[10px] text-gray-400">
-              {parsed ? 'A 16:9 browser window (like 1920 × 1080) — the striped area is where your page content continues.' : 'Mock-up at 16:9 — paste a DVIDS source to play the real video here.'}
+              {parsed ? 'Top of a 16:9 browser window (like 1920 × 1080) — the striped strip is where your page content starts.' : 'Mock-up at 16:9 — paste a DVIDS source to play the real video here.'}
             </span>
           </div>
           {parsed ? (
-            <iframe
-              key={previewHtml}
-              srcDoc={previewHtml}
-              className="block w-full bg-gray-500"
-              style={{ aspectRatio: '16 / 9', border: 0 }}
-              sandbox="allow-scripts allow-same-origin"
-              title="Hero video live preview"
-            />
+            // The iframe is a full 16:9 window (so 70vh means what it does on a real
+            // page); the wrapper shows only its top — the hero plus a strip below.
+            <div className="overflow-hidden" style={{ aspectRatio: `1 / ${PREVIEW_VISIBLE_HEIGHT_RATIO}` }}>
+              <iframe
+                key={previewHtml}
+                srcDoc={previewHtml}
+                className="block w-full bg-gray-500"
+                style={{ aspectRatio: '16 / 9', border: 0 }}
+                sandbox="allow-scripts allow-same-origin"
+                title="Hero video live preview"
+              />
+            </div>
           ) : (
             <img src={mockupSrc} alt="Mock-up of the hero video player" className="block w-full" />
           )}
