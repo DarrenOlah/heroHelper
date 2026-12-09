@@ -1,7 +1,7 @@
 import { HeroImageTool } from './components/HeroImageTool'
 import { HeroVideoTool } from './components/HeroVideoTool'
 import { useHashRoute, type Route } from './lib/useHashRoute'
-import { REPO_URL, SIDENAV_URL, COMPONENT_DRAWER_URL, COMPONENT_CARDS_URL } from './lib/config'
+import { REPO_URL, SIDENAV_URL, COMPONENT_DRAWER_URL, COMPONENT_CARDS_URL, COMPONENT_SLIDESHOW_URL } from './lib/config'
 
 type NavItem =
   | { kind: 'route'; id: Route; label: string }
@@ -13,6 +13,7 @@ const NAV_ITEMS: NavItem[] = [
   { kind: 'external', id: 'sidenav', label: 'Sidenav', href: SIDENAV_URL },
   { kind: 'external', id: 'drawer', label: 'Drawer', href: COMPONENT_DRAWER_URL },
   { kind: 'external', id: 'cards', label: 'Cards', href: COMPONENT_CARDS_URL },
+  { kind: 'external', id: 'slideshow', label: 'Slideshow', href: COMPONENT_SLIDESHOW_URL },
 ]
 
 export default function App() {
@@ -24,7 +25,7 @@ export default function App() {
 
         {/* Nav: Hero Image | Hero Video | … — plus a right-aligned slot the active tool
             portals its controls (the Import button) into. */}
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-2 min-h-8 flex items-center justify-between gap-3">
           <nav className="text-sm" aria-label="Tool selector">
             {NAV_ITEMS.map((item, i) => (
               <span key={item.id}>
@@ -43,14 +44,14 @@ export default function App() {
         </div>
 
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">{route === 'video' ? 'Hero Video Helper' : 'Hero Image Helper'}</h1>
-          <p className="mt-0.5 text-sm text-gray-500">
+        <header className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="text-xl font-bold text-gray-900">{route === 'video' ? 'Hero Video Helper' : 'Hero Image Helper'}</h1>
+          <p className="text-sm text-gray-500">
             {route === 'video'
               ? 'Easily generate hero video HTML for a DVIDS video.'
               : 'Easily generate hero image HTML for any image.'}
           </p>
-        </div>
+        </header>
 
         {route === 'video' ? <HeroVideoTool /> : <HeroImageTool />}
 

@@ -55,3 +55,4 @@ export const REPO_URL = urls.repoUrl
 export const SIDENAV_URL = urls.sidenavUrl
 export const COMPONENT_DRAWER_URL = `${urls.componentBase}#/drawer`
 export const COMPONENT_CARDS_URL = `${urls.componentBase}#/cards`
+export const COMPONENT_SLIDESHOW_URL = `${urls.componentBase}#/slideshow`
