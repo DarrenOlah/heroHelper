@@ -21,6 +21,7 @@ React + TypeScript SPA. Two tools share one shell:
 - [src/components/HeroVideoTool.tsx](src/components/HeroVideoTool.tsx) — DVIDS hero-video generator.
 - [src/components/SectionLabel.tsx](src/components/SectionLabel.tsx) — shared numbered-section header.
 - [src/components/ImportButton.tsx](src/components/ImportButton.tsx) — shared **Import** UI (nav button + modal + "Imported …" flash). Each tool portals it into App's right-aligned `#tool-nav-slot` and supplies `parse` → `{ ok, value, summary, notes }` and `onApply`. A clean import into an untouched editor applies on paste; `notes` (defaulted fields) or a `replaceWarning` (work in the editor) show a review step first. **Copied from componentHelper** — keep the two copies in sync.
+- [src/components/MissingFields.tsx](src/components/MissingFields.tsx) — the output panel's "why is there no code yet" notice: a gray hint until the user has typed something (`started`; saved path defaults don't count), then a red list of what's still missing. Once started, the output card is no longer faded. **Copied from componentHelper** — keep the two copies in sync.
 - [src/lib/useHashRoute.ts](src/lib/useHashRoute.ts) — minimal hash router (`#/image` default, `#/video`). Bookmarkable, GitHub Pages friendly, no dependency.
 
 Each tool owns its own `useState` (no global store). Pure helpers live in `src/lib/` and are unit-tested.

@@ -8,6 +8,7 @@ import {
 } from '../lib/heroVideo'
 import { parseHeroVideoHtml, type HeroVideoImport } from '../lib/parseHeroVideo'
 import { SectionLabel } from './SectionLabel'
+import { MissingFields } from './MissingFields'
 import { ImportButton, type ImportParseResult } from './ImportButton'
 
 const CAPTION_STORAGE_KEY = 'heroHelper-video-caption-folder'
@@ -36,6 +37,9 @@ export function HeroVideoTool() {
     hlsSource: 'dnn',
     includeFontAwesomeCdn: false,
   })
+  // The caption/poster paths start from the last-used values; only changes from those
+  // (or any DVIDS input) count as the user having started.
+  const [initialPaths] = useState(() => ({ captionSrc: state.captionSrc, posterUrl: state.posterUrl }))
   const [captionWarned, setCaptionWarned] = useState(false)
   const [posterWarned, setPosterWarned] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -54,6 +58,18 @@ export function HeroVideoTool() {
   const hasCaption = captionSrc.trim() !== ''
   const hasPoster = posterUrl.trim() !== ''
   const isComplete = hasDvids && hasCaption && hasPoster
+  const started =
+    dvidsAttempted || captionSrc !== initialPaths.captionSrc || posterUrl !== initialPaths.posterUrl
+  const missing: string[] = []
+  if (!hasDvids) {
+    missing.push(
+      dvidsAttempted
+        ? 'Check the DVIDS source: it isn’t an embed code, dvidshub.net URL, or video ID.'
+        : 'Paste the DVIDS source.',
+    )
+  }
+  if (!hasCaption) missing.push('Enter the closed captions path.')
+  if (!hasPoster) missing.push('Enter the poster image path.')
 
   // Preview becomes available as soon as the DVIDS source parses successfully.
   // Captions/poster are passed through even when empty so the user can preview
@@ -342,7 +358,7 @@ export function HeroVideoTool() {
         {/* ── RIGHT: HTML output ── */}
         <div className="w-full xl:w-96 shrink-0">
           <div className={`bg-white rounded-xl shadow-sm border p-4 transition-opacity
-            ${isComplete ? 'border-gray-100 opacity-100' : 'border-gray-100 opacity-50 pointer-events-none'}`}>
+            ${isComplete || started ? 'border-gray-100 opacity-100' : 'border-gray-100 opacity-50 pointer-events-none'}`}>
             <SectionLabel number={5} title="Your HTML code" done={false} />
 
             {isComplete ? (
@@ -375,9 +391,11 @@ export function HeroVideoTool() {
                 </div>
               </>
             ) : (
-              <p className="text-xs text-gray-400">
-                Fill in the DVIDS source, captions path, and poster path to generate the code.
-              </p>
+              <MissingFields
+                started={started}
+                missing={missing}
+                idle="Fill in the DVIDS source, captions path, and poster path to generate the code."
+              />
             )}
           </div>
         </div>{/* ── END RIGHT ── */}

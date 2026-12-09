@@ -14,6 +14,7 @@ import {
 } from '../lib/hero'
 import { parseHeroImageHtml, type HeroImageImport } from '../lib/parseHero'
 import { SectionLabel } from './SectionLabel'
+import { MissingFields } from './MissingFields'
 import { ImportButton, type ImportParseResult } from './ImportButton'
 
 type Mode = 'pc' | 'url'
@@ -102,6 +103,15 @@ export function HeroImageTool() {
   const hasImage = mode === 'url' ? urlInput.trim() !== '' : (previewUrl !== '' && dnnPath.trim() !== '')
   const hasAlt = alt.trim() !== ''
   const isComplete = hasImage && hasAlt
+  // The saved server folder doesn't count as having started; anything else typed does.
+  const started = previewUrl !== '' || urlInput.trim() !== '' || alt.trim() !== '' || dnnFile.trim() !== ''
+  const missing: string[] = []
+  if (!hasImage) {
+    if (mode === 'url') missing.push('Enter the image URL.')
+    else if (previewUrl === '') missing.push(dnnFile ? 'Choose the image file, or load it from the live site.' : 'Choose an image file.')
+    else missing.push('Enter the image’s file path on the server.')
+  }
+  if (!hasAlt) missing.push('Add alt text.')
 
   const html = isComplete ? generateHtml({ src: srcForOutput, alt, focalX, focalY, heightPreset, customMin, customVw, customMax }) : ''
 
@@ -644,7 +654,7 @@ export function HeroImageTool() {
         {/* ── RIGHT: HTML output ── */}
         <div className="w-full xl:w-96 shrink-0">
           <div className={`bg-white rounded-xl shadow-sm border p-4 transition-opacity
-            ${isComplete ? 'border-gray-100 opacity-100' : 'border-gray-100 opacity-50 pointer-events-none'}`}>
+            ${isComplete || started ? 'border-gray-100 opacity-100' : 'border-gray-100 opacity-50 pointer-events-none'}`}>
             <SectionLabel number={5} title="Your HTML code" done={false} />
 
             {isComplete ? (
@@ -677,9 +687,11 @@ export function HeroImageTool() {
                 </div>
               </>
             ) : (
-              <p className="text-xs text-gray-400">
-                Fill in your image source and alt text to generate the code.
-              </p>
+              <MissingFields
+                started={started}
+                missing={missing}
+                idle="Fill in your image source and alt text to generate the code."
+              />
             )}
           </div>
         </div>{/* ── END RIGHT ── */}
