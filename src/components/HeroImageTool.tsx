@@ -13,6 +13,7 @@ import {
   type SimPresetKey,
 } from '../lib/hero'
 import { parseHeroImageHtml, type HeroImageImport } from '../lib/parseHero'
+import { heroImagePlaceholderSvg, svgDataUrl } from '../lib/previewSvg'
 import { SectionLabel } from './SectionLabel'
 import { MissingFields } from './MissingFields'
 import { ImportButton, type ImportParseResult } from './ImportButton'
@@ -581,51 +582,48 @@ export function HeroImageTool() {
 
       </div>
 
-      {/* ── RIGHT: preview + HTML (stacked on lg, side-by-side on xl) ── */}
-      <div className="w-full flex-1 min-w-0 flex flex-col xl:flex-row gap-4 items-start">
+      {/* ── RIGHT: preview, with the HTML output below it ── */}
+      <div className="w-full flex-1 min-w-0 flex flex-col gap-4">
 
-        {/* ── MIDDLE: Crop preview ── */}
-        <div className="w-full xl:flex-1 min-w-0">
-
-        {/* Crop preview */}
-        {previewUrl ? (
-          <div className="rounded-xl overflow-hidden border border-gray-200 bg-white shadow-sm">
-            {/* Toolbar */}
-            <div className="bg-gray-100 px-3 py-1.5 border-b border-gray-200 flex items-center gap-3 flex-wrap">
-              <span className="text-xs text-gray-500 font-medium shrink-0">
-                Preview
-              </span>
-              <div className="flex gap-1 flex-wrap">
-                {PRESETS.map(p => (
-                  <button
-                    key={p.key}
-                    onClick={() => setState(s => ({ ...s, simPreset: p.key }))}
-                    className={`px-2 py-0.5 rounded text-xs font-medium transition-colors
-                      ${simPreset === p.key
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-white text-gray-500 hover:bg-gray-200 border border-gray-300'}`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+        {/* Crop preview (a striped stand-in at the hero's shape until there's an image) */}
+        <div className="rounded-xl overflow-hidden border border-gray-200 bg-white shadow-sm">
+          {/* Toolbar */}
+          <div className="bg-gray-100 px-3 py-1.5 border-b border-gray-200 flex items-center gap-3 flex-wrap">
+            <span className="text-xs text-gray-500 font-medium shrink-0">
+              Preview
+            </span>
+            <div className="flex gap-1 flex-wrap">
+              {PRESETS.map(p => (
+                <button
+                  key={p.key}
+                  onClick={() => setState(s => ({ ...s, simPreset: p.key }))}
+                  className={`px-2 py-0.5 rounded text-xs font-medium transition-colors
+                    ${simPreset === p.key
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-white text-gray-500 hover:bg-gray-200 border border-gray-300'}`}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            {isMobile ? (
-              <div className="w-full bg-gray-50">
-                <img
-                  src={previewUrl}
-                  alt="Mobile preview"
-                  className="w-full block"
-                  style={{ objectFit: 'contain', height: 'auto' }}
-                />
-                <p className="text-center text-xs text-gray-400 py-1.5">Mobile — image is not cropped</p>
-              </div>
-            ) : currentPreset.width !== null ? (
-              <div
-                className="w-full overflow-hidden"
-                style={{ aspectRatio: `${currentPreset.width} / ${currentHeight.calcH(currentPreset.width)}` }}
-              >
+          {isMobile ? (
+            <div className="w-full bg-gray-50">
+              <img
+                src={previewUrl || svgDataUrl(heroImagePlaceholderSvg(390, 260, 'Shown whole on phones'))}
+                alt={previewUrl ? 'Mobile preview' : 'Placeholder for the hero image'}
+                className="w-full max-w-[390px] mx-auto block"
+                style={{ objectFit: 'contain', height: 'auto' }}
+              />
+              <p className="text-center text-xs text-gray-400 py-1.5">Mobile (390px wide) — image is not cropped</p>
+            </div>
+          ) : currentPreset.width !== null ? (
+            <div
+              className="w-full overflow-hidden"
+              style={{ aspectRatio: `${currentPreset.width} / ${currentHeight.calcH(currentPreset.width)}` }}
+            >
+              {previewUrl ? (
                 <img
                   src={previewUrl}
                   alt="Crop preview"
@@ -633,26 +631,26 @@ export function HeroImageTool() {
                   style={{ objectPosition: `${focalX}% ${focalY}%` }}
                   onLoad={handleNaturalLoad}
                 />
-              </div>
-            ) : null}
+              ) : (
+                <img
+                  src={svgDataUrl(heroImagePlaceholderSvg(currentPreset.width, currentHeight.calcH(currentPreset.width)))}
+                  alt="Placeholder for the hero image"
+                  className="w-full h-full block"
+                />
+              )}
+            </div>
+          ) : null}
 
-            {showSizeWarning && (
-              <div className="px-3 py-1.5 bg-amber-50 border-t border-amber-200 text-xs text-amber-700 flex items-center gap-1.5">
-                <span>⚠</span>
-                <span>Image is only {imgNatural.w}px wide — may appear blurry at {currentPreset.label}.</span>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="rounded-xl border-2 border-dashed border-gray-200 bg-white flex items-center justify-center" style={{ height: '200px' }}>
-            <p className="text-xs text-gray-400">Crop preview will appear here</p>
-          </div>
-        )}
+          {showSizeWarning && (
+            <div className="px-3 py-1.5 bg-amber-50 border-t border-amber-200 text-xs text-amber-700 flex items-center gap-1.5">
+              <span>⚠</span>
+              <span>Image is only {imgNatural.w}px wide — may appear blurry at {currentPreset.label}.</span>
+            </div>
+          )}
+        </div>
 
-        </div>{/* ── END MIDDLE ── */}
-
-        {/* ── RIGHT: HTML output ── */}
-        <div className="w-full xl:w-96 shrink-0">
+        {/* HTML output */}
+        <div>
           <div className={`bg-white rounded-xl shadow-sm border p-4 transition-opacity
             ${isComplete || started ? 'border-gray-100 opacity-100' : 'border-gray-100 opacity-50 pointer-events-none'}`}>
             <SectionLabel number={5} title="Your HTML code" done={false} />
@@ -694,9 +692,9 @@ export function HeroImageTool() {
               />
             )}
           </div>
-        </div>{/* ── END RIGHT ── */}
+        </div>
 
-      </div>{/* ── END RIGHT WRAPPER ── */}
+      </div>
     </div>
   )
 }
