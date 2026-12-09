@@ -337,15 +337,15 @@ export function HeroVideoTool() {
           <div className="bg-gray-100 px-3 py-1.5 border-b border-gray-200 flex items-center gap-3 flex-wrap">
             <span className="text-xs text-gray-500 font-medium">{parsed ? 'Live preview' : 'Preview'}</span>
             <span className="text-[10px] text-gray-400">
-              {parsed ? '16:9 — scaled to width' : 'Mock-up at 16:9 — paste a DVIDS source to play the real video here.'}
+              {parsed ? 'A 16:9 browser window (like 1920 × 1080) — the striped area is where your page content continues.' : 'Mock-up at 16:9 — paste a DVIDS source to play the real video here.'}
             </span>
           </div>
           {parsed ? (
             <iframe
               key={previewHtml}
               srcDoc={previewHtml}
-              className="block w-full bg-black"
-              style={{ aspectRatio: '16 / 9', maxHeight: '70vh', border: 0 }}
+              className="block w-full bg-gray-500"
+              style={{ aspectRatio: '16 / 9', border: 0 }}
               sandbox="allow-scripts allow-same-origin"
               title="Hero video live preview"
             />

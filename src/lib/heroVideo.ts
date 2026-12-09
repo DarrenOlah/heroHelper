@@ -85,6 +85,22 @@ export function generateVideoHtml({ m3u8Url, captionSrc, posterUrl, hlsSource, i
 //   - Font Awesome: heroHelper itself doesn't bundle it, so the player's
 //     control icons would render empty without an injected stylesheet.
 // The user-visible *output* still honours both toggles independently.
+//
+// The preview iframe stands in for a whole browser window, so the hero takes the
+// height it would on a real page (capped at 70vh, cropped by object-fit) and the rest
+// of the window shows a striped "page content" placeholder instead of black.
+export const PREVIEW_PAGE_CONTENT_LABEL = 'Page content continues here'
+
 export function generateVideoPreviewHtml(opts: Omit<GenerateVideoHtmlInput, 'hlsSource' | 'includeFontAwesomeCdn'>): string {
-  return generateVideoHtml({ ...opts, hlsSource: 'cdn', includeFontAwesomeCdn: true })
+  const module = generateVideoHtml({ ...opts, hlsSource: 'cdn', includeFontAwesomeCdn: true })
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;min-height:100%}
+body{background:repeating-linear-gradient(45deg,#6b7280 0 24px,#737b88 24px 48px)}
+.hh-page-content{min-height:30vh;display:flex;align-items:center;justify-content:center;font:600 clamp(14px,2.2vw,32px) Arial,Helvetica,sans-serif;color:#f3f4f6}
+</style></head><body>
+${module}
+<div class="hh-page-content">${PREVIEW_PAGE_CONTENT_LABEL}</div>
+</body></html>`
 }

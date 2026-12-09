@@ -5,6 +5,7 @@ import {
   DNN_HLS_SCRIPT_SRC,
   CDN_HLS_SCRIPT_SRC,
   CDN_FONT_AWESOME_HREF,
+  PREVIEW_PAGE_CONTENT_LABEL,
 } from './heroVideo'
 
 const baseInput = {
@@ -112,5 +113,17 @@ describe('generateVideoPreviewHtml', () => {
     expect(html).toContain(`var src = "${baseInput.m3u8Url}";`)
     expect(html).toContain(`var captionSrc = "${baseInput.captionSrc}";`)
     expect(html).toContain(`var posterUrl = "${baseInput.posterUrl}";`)
+  })
+
+  it('fills the rest of the simulated window with a page-content placeholder', () => {
+    const html = generateVideoPreviewHtml(baseInput)
+    expect(html).toContain(PREVIEW_PAGE_CONTENT_LABEL)
+    expect(html.indexOf(PREVIEW_PAGE_CONTENT_LABEL)).toBeGreaterThan(html.indexOf('id="heroWrap"'))
+  })
+
+  it('keeps the page-content placeholder out of the copy output', () => {
+    const html = generateVideoHtml({ ...baseInput, hlsSource: 'cdn', includeFontAwesomeCdn: true })
+    expect(html).not.toContain(PREVIEW_PAGE_CONTENT_LABEL)
+    expect(html).not.toContain('hh-page-content')
   })
 })
