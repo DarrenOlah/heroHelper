@@ -12,9 +12,14 @@ import { parseHeroVideoHtml, type HeroVideoImport } from '../lib/parseHeroVideo'
 import { SectionLabel } from './SectionLabel'
 import { MissingFields } from './MissingFields'
 import { ImportButton, type ImportParseResult } from './ImportButton'
+import { ToolActions } from './ToolActions'
+import { coerceHeroVideoDraft, DEFAULT_VIDEO_SETTINGS, type HeroVideoDraft } from '../lib/drafts'
 
 const CAPTION_STORAGE_KEY = 'heroHelper-video-caption-folder'
 const POSTER_STORAGE_KEY = 'heroHelper-video-poster-folder'
+// The DVIDS source and options autosave (debounced); the caption and poster paths
+// are already remembered under their own keys.
+const DRAFT_KEY = 'heroHelper-video-draft'
 
 interface VideoState {
   dvidsInput: string
@@ -31,14 +36,28 @@ function sanitizeDnnPath(val: string): string {
   return val.replace(DNN_PATH_PATTERN, '')
 }
 
-export function HeroVideoTool() {
-  const [state, setState] = useState<VideoState>({
+function freshState(): VideoState {
+  return {
     dvidsInput: '',
     captionSrc: localStorage.getItem(CAPTION_STORAGE_KEY) ?? '',
     posterUrl: localStorage.getItem(POSTER_STORAGE_KEY) ?? '',
-    hlsSource: 'dnn',
-    includeFontAwesomeCdn: false,
-  })
+    ...DEFAULT_VIDEO_SETTINGS,
+  }
+}
+
+function initialState(): VideoState {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    const draft = raw ? coerceHeroVideoDraft(JSON.parse(raw)) : null
+    if (draft) return { ...freshState(), ...draft }
+  } catch {
+    // unreadable draft → start fresh
+  }
+  return freshState()
+}
+
+export function HeroVideoTool() {
+  const [state, setState] = useState<VideoState>(initialState)
   // The caption/poster paths start from the last-used values; only changes from those
   // (or any DVIDS input) count as the user having started.
   const [initialPaths] = useState(() => ({ captionSrc: state.captionSrc, posterUrl: state.posterUrl }))
@@ -163,19 +182,42 @@ export function HeroVideoTool() {
     setCopied(false)
   }
 
+  // Autosave the DVIDS source and options (debounced).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const draft: HeroVideoDraft = { dvidsInput, hlsSource, includeFontAwesomeCdn }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+      } catch {
+        // storage full or blocked → keep working without autosave
+      }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [dvidsInput, hlsSource, includeFontAwesomeCdn])
+
+  const settingsAreDefault =
+    hlsSource === DEFAULT_VIDEO_SETTINGS.hlsSource && includeFontAwesomeCdn === DEFAULT_VIDEO_SETTINGS.includeFontAwesomeCdn
+
+  // Reset only the options (HLS.js and Font Awesome sources), keeping the video and paths.
+  const handleResetSettings = () => setState(s => ({ ...s, ...DEFAULT_VIDEO_SETTINGS }))
+
   const handleReset = () => {
-    setState({
-      dvidsInput: '',
-      captionSrc: localStorage.getItem(CAPTION_STORAGE_KEY) ?? '',
-      posterUrl: localStorage.getItem(POSTER_STORAGE_KEY) ?? '',
-      hlsSource: 'dnn',
-      includeFontAwesomeCdn: false,
-    })
+    localStorage.removeItem(DRAFT_KEY)
+    setState(freshState())
     setCaptionWarned(false)
     setPosterWarned(false)
   }
 
   return (
+    <>
+    <ToolActions
+      canDiscard={!isPristine}
+      onDiscard={handleReset}
+      discardWhat="the DVIDS video and options"
+      onResetSettings={handleResetSettings}
+      canResetSettings={!settingsAreDefault}
+      resetHint="The HLS.js and Font Awesome options go back to their defaults. The video, captions, and poster paths are kept."
+    />
     <div className="flex flex-col lg:flex-row gap-4 items-start">
 
       {navSlot &&
@@ -385,14 +427,6 @@ export function HeroVideoTool() {
                     {html}
                   </pre>
                 </div>
-                <div className="mt-3 flex justify-end">
-                  <button
-                    onClick={handleReset}
-                    className="px-4 py-1.5 bg-gray-800 text-white rounded-lg font-medium text-xs hover:bg-gray-700 transition-colors"
-                  >
-                    Start over
-                  </button>
-                </div>
               </>
             ) : (
               <MissingFields
@@ -406,5 +440,6 @@ export function HeroVideoTool() {
 
       </div>
     </div>
+    </>
   )
 }

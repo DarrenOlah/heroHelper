@@ -14,6 +14,8 @@ import {
 } from '../lib/hero'
 import { parseHeroImageHtml, type HeroImageImport } from '../lib/parseHero'
 import { heroImagePlaceholderSvg, svgDataUrl } from '../lib/previewSvg'
+import { coerceHeroImageDraft, DEFAULT_IMAGE_SETTINGS, type HeroImageDraft } from '../lib/drafts'
+import { ToolActions } from './ToolActions'
 import { SectionLabel } from './SectionLabel'
 import { MissingFields } from './MissingFields'
 import { ImportButton, type ImportParseResult } from './ImportButton'
@@ -41,9 +43,52 @@ interface State {
 type CustomKey = 'customMin' | 'customVw' | 'customMax'
 
 const STORAGE_KEY = 'heroHelper-dnn-folder'
+// The working image autosaves (debounced) so a refresh or tool switch restores it.
+// A chosen local file can't be saved, so after a refresh it's re-chosen (or loaded
+// from the live site); everything else comes back.
+const DRAFT_KEY = 'heroHelper-image-draft'
 // The live site's origin (e.g. https://www.army.edu), used to load an imported
 // site-path image for the focal-point picker.
 const SITE_STORAGE_KEY = 'heroHelper-site-origin'
+
+function freshState(): State {
+  return {
+    mode: 'pc',
+    previewUrl: '',
+    dnnFolder: localStorage.getItem(STORAGE_KEY) ?? '',
+    dnnFile: '',
+    urlInput: '',
+    src: '',
+    alt: '',
+    focalX: 50,
+    focalY: 50,
+    simPreset: '1080p',
+    imgNatural: { w: 0, h: 0 },
+    ...DEFAULT_IMAGE_SETTINGS,
+  }
+}
+
+function initialState(): State {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    const draft = raw ? coerceHeroImageDraft(JSON.parse(raw)) : null
+    if (draft) {
+      return {
+        ...freshState(),
+        ...draft,
+        previewUrl: draft.mode === 'url' ? safeImageUrl(draft.urlInput) : '',
+      }
+    }
+  } catch {
+    // unreadable draft → start fresh
+  }
+  return freshState()
+}
+
+function toDraft(s: State): HeroImageDraft {
+  const { mode, dnnFile, urlInput, alt, focalX, focalY, simPreset, heightPreset, customMin, customVw, customMax } = s
+  return { mode, dnnFile, urlInput, alt, focalX, focalY, simPreset, heightPreset, customMin, customVw, customMax }
+}
 
 // Same allowlist as the folder field's input handler.
 const sanitizeFolder = (val: string) => val.replace(/[^a-zA-Z0-9/_\-. ]/g, '')
@@ -64,23 +109,7 @@ export function HeroImageTool() {
     }
   }, [])
 
-  const [state, setState] = useState<State>({
-    mode: 'pc',
-    previewUrl: '',
-    dnnFolder: localStorage.getItem(STORAGE_KEY) ?? '',
-    dnnFile: '',
-    urlInput: '',
-    src: '',
-    alt: '',
-    focalX: 50,
-    focalY: 50,
-    simPreset: '1080p',
-    imgNatural: { w: 0, h: 0 },
-    heightPreset: 'standard',
-    customMin: 350,
-    customVw: 21,
-    customMax: 700,
-  })
+  const [state, setState] = useState<State>(initialState)
   const [altWarned, setAltWarned] = useState(false)
   const [copied, setCopied] = useState(false)
   // Loading an imported site-path image from the live site (PC mode, no local file).
@@ -250,24 +279,30 @@ export function HeroImageTool() {
     })
   }
 
+  // Autosave the working image (debounced).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(toDraft(state)))
+      } catch {
+        // storage full or blocked → keep working without autosave
+      }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [state])
+
+  const settingsAreDefault =
+    heightPreset === DEFAULT_IMAGE_SETTINGS.heightPreset &&
+    customMin === DEFAULT_IMAGE_SETTINGS.customMin &&
+    customVw === DEFAULT_IMAGE_SETTINGS.customVw &&
+    customMax === DEFAULT_IMAGE_SETTINGS.customMax
+
+  // Reset only the hero height, keeping the image, alt text, and focal point.
+  const handleResetSettings = () => setState(s => ({ ...s, ...DEFAULT_IMAGE_SETTINGS }))
+
   const handleReset = () => {
-    setState({
-      mode: 'pc',
-      previewUrl: '',
-      dnnFolder: localStorage.getItem(STORAGE_KEY) ?? '',
-      dnnFile: '',
-      urlInput: '',
-      src: '',
-      alt: '',
-      focalX: 50,
-      focalY: 50,
-      simPreset: '1080p',
-      imgNatural: { w: 0, h: 0 },
-      heightPreset: 'standard',
-      customMin: 350,
-      customVw: 21,
-      customMax: 700,
-    })
+    localStorage.removeItem(DRAFT_KEY)
+    setState(freshState())
     setAltWarned(false)
     if (fileRef.current) fileRef.current.value = ''
     setPreviewFromSite(false)
@@ -284,6 +319,15 @@ export function HeroImageTool() {
   ]
 
   return (
+    <>
+    <ToolActions
+      canDiscard={started || !isPristine}
+      onDiscard={handleReset}
+      discardWhat="the image, alt text, focal point, and height"
+      onResetSettings={handleResetSettings}
+      canResetSettings={!settingsAreDefault}
+      resetHint="The hero height goes back to Standard. The image, alt text, and focal point are kept."
+    />
     <div className="flex flex-col lg:flex-row gap-4 items-start">
 
       {navSlot &&
@@ -658,7 +702,7 @@ export function HeroImageTool() {
             {isComplete ? (
               <>
                 <p className="text-xs text-gray-500 mb-3">
-                  Copy and paste into your HTML.
+                  Copy and paste into your DNN Text/HTML module.
                 </p>
                 <div className="bg-gray-900 rounded-lg overflow-hidden">
                   <div className="flex items-center justify-between px-3 py-2 border-b border-gray-700">
@@ -675,14 +719,6 @@ export function HeroImageTool() {
                     {html}
                   </pre>
                 </div>
-                <div className="mt-3 flex justify-end">
-                  <button
-                    onClick={handleReset}
-                    className="px-4 py-1.5 bg-gray-800 text-white rounded-lg font-medium text-xs hover:bg-gray-700 transition-colors"
-                  >
-                    Start over
-                  </button>
-                </div>
               </>
             ) : (
               <MissingFields
@@ -696,5 +732,6 @@ export function HeroImageTool() {
 
       </div>
     </div>
+    </>
   )
 }
