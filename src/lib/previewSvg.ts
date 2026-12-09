@@ -1,6 +1,7 @@
-// Mock-up SVGs for the tool previews. They give a rough idea of the output without
-// loading anything: the video preview never contacts DVIDS, and the image preview shows
-// the hero's shape before an image is chosen. Preview only — never in the copy output.
+// Mock-up SVGs for the tool previews. They give a rough idea of the output before the
+// user has supplied the real thing: the video mock-up stands in until a DVIDS source is
+// recognized (then the real player takes over), and the image placeholder shows the
+// hero's shape before an image is chosen. Preview only — never in the copy output.
 
 const STRIPE_A = '#6b7280'
 const STRIPE_B = '#737b88'
